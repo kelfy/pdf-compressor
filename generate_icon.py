@@ -1,3 +1,11 @@
+
+"""
+Icon Generator for PDF Compressor
+
+This script uses the Pillow library (PIL) to programmatically generate an application icon.
+It draws a rounded rectangle with "PDF" and "Compressor" text to create a simple,
+clean icon without needing external image assets.
+"""
 from PIL import Image, ImageDraw, ImageFont
 import os
 
@@ -59,7 +67,9 @@ def create_icon(size=1024):
     img.save('build/icon.png')
     print("Icon created at build/icon.png")
 
+
 if __name__ == "__main__":
+    # Ensure build directory exists
     if not os.path.exists('build'):
         os.makedirs('build')
     create_icon()

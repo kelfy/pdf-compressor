@@ -1,3 +1,13 @@
+
+/**
+ * Main Process for PDF Compressor App
+ * 
+ * This file handles the lifecycle of the Electron application, creates the browser window,
+ * and manages the IPC (Inter-Process Communication) for PDF compression tasks.
+ * It interacts with the filesystem and executes external commands (Ghostscript/Quartz) 
+ * for compressing PDF files.
+ */
+
 const { app, BrowserWindow, ipcMain, dialog, Notification, shell, Menu } = require('electron');
 const path = require('path');
 const { spawn } = require('child_process');
@@ -103,6 +113,14 @@ app.on('window-all-closed', function () {
     if (process.platform !== 'darwin') app.quit();
 });
 
+
+/**
+ * IPC Handler: 'compress-pdf'
+ * 
+ * Becomes active when the renderer process sends a 'compress-pdf' event.
+ * It determines input/output paths, locates the CLI tool and filter resources,
+ * and spawns a child process to perform the actual PDF compression.
+ */
 ipcMain.on('compress-pdf', (event, { filePath, level }) => {
     const inputPath = filePath;
     const dir = path.dirname(inputPath);

@@ -1,4 +1,12 @@
 
+
+"""
+Test PDF Generator
+
+This utility script creates a large, multi-page PDF file for testing purposes.
+It uses reportlab to generate pages with text and random colored rectangles
+to simulate a complex document that would benefit from compression.
+"""
 from reportlab.pdfgen import canvas
 from reportlab.lib.pagesizes import letter
 import random

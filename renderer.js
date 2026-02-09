@@ -1,3 +1,15 @@
+
+/**
+ * Renderer Process
+ * 
+ * This script runs in the browser context of the Electron window.
+ * It handles UI interactions:
+ * - Drag & Drop functionality
+ * - File selection
+ * - Sending compression requests to the main process
+ * - Displaying progress and results
+ */
+
 const { ipcRenderer, webUtils } = require('electron');
 
 const dropZone = document.getElementById('drop-zone');
@@ -36,6 +48,13 @@ function unhighlight(e) {
 }
 
 // Handle dropped files
+
+/**
+ * Handle dropped files
+ * 
+ * Extracts file information from the DataTransfer object
+ * and passes it to the processing function.
+ */
 dropZone.addEventListener('drop', handleDrop, false);
 
 function handleDrop(e) {
@@ -48,6 +67,13 @@ function handleDrop(e) {
 dropZone.addEventListener('click', () => fileInput.click());
 fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
 
+
+/**
+ * Process selected files
+ * 
+ * Validates that the file is a PDF and retrieves its full system path.
+ * Updates the UI to show the selected filename and enable the compress button.
+ */
 function handleFiles(files) {
     if (files.length > 0) {
         const file = files[0];
@@ -74,6 +100,13 @@ function handleFiles(files) {
     }
 }
 
+
+/**
+ * Trigger Compression
+ * 
+ * Sends the selected file path and desired compression level to the main process via IPC.
+ * Updates UI to "Compressing..." state.
+ */
 compressBtn.addEventListener('click', () => {
     if (!selectedFile) return;
 
@@ -93,6 +126,13 @@ compressBtn.addEventListener('click', () => {
     }
 });
 
+
+/**
+ * Handle Compression Results
+ * 
+ * Receives the 'compression-complete' event from the main process.
+ * Displays success message with stats or error message.
+ */
 ipcRenderer.on('compression-complete', (event, result) => {
     compressBtn.disabled = false;
     if (result.success) {

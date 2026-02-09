@@ -1,4 +1,12 @@
 
+/**
+ * PDF Compression Utility (Swift)
+ * 
+ * This script uses the native macOS PDFKit and Quartz frameworks to compress PDF files.
+ * It applies a Quartz Filter (.qfilter) to rewrite the PDF with reduced file size.
+ * This approach avoids external dependencies like Ghostscript and uses built-in macOS capabilities.
+ */
+
 import Foundation
 import Quartz
 
@@ -27,8 +35,9 @@ guard let filter = QuartzFilter(url: filterURL) else {
     exit(1)
 }
 
+
 // Apply the filter
-// Apply the filter
+// The "QuartzFilter" option tells PDFDocument to apply the loaded filter during the write operation.
 let options: [PDFDocumentWriteOption: Any] = [
     PDFDocumentWriteOption(rawValue: "QuartzFilter"): filter
 ]
