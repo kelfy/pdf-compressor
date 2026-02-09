@@ -1,0 +1,49 @@
+{
+  "name": "pdf-compressor",
+  "version": "1.0.0",
+  "description": "",
+  "main": "main.js",
+  "scripts": {
+    "start": "ELECTRON_RUN_AS_NODE= electron .",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder"
+  },
+  "build": {
+    "appId": "com.kelvinlai.pdfcompressor",
+    "mac": {
+      "category": "public.app-category.utilities",
+      "target": "dmg",
+      "icon": "build/icon.icns",
+      "extraResources": [
+        "filters/**",
+        "pdf-compressor-cli"
+      ]
+    },
+    "dmg": {
+      "title": "PDF Compressor Installer",
+      "icon": "build/icon.icns",
+      "window": {
+        "width": 540,
+        "height": 380
+      }
+    },
+    "files": [
+      "**/*",
+      "!**/*.py",
+      "!test_*.pdf"
+    ],
+    "extraResources": [
+      "filters/**",
+      "pdf-compressor-cli"
+    ]
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "dmg-license": "^1.0.11",
+    "electron": "^40.2.1",
+    "electron-builder": "^26.7.0"
+  }
+}

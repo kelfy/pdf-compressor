@@ -1,0 +1,207 @@
+const { app, BrowserWindow, ipcMain, dialog, Notification, shell, Menu } = require('electron');
+const path = require('path');
+const { spawn } = require('child_process');
+const fs = require('fs');
+
+let mainWindow;
+
+// Create custom menu
+const template = [
+    {
+        label: app.name,
+        submenu: [
+            { role: 'about' },
+            { type: 'separator' },
+            { role: 'services' },
+            { type: 'separator' },
+            { role: 'hide' },
+            { role: 'hideOthers' },
+            { role: 'unhide' },
+            { type: 'separator' },
+            { role: 'quit' }
+        ]
+    },
+    {
+        label: 'File',
+        submenu: [
+            { role: 'close' }
+        ]
+    },
+    {
+        label: 'Edit',
+        submenu: [
+            { role: 'undo' },
+            { role: 'redo' },
+            { type: 'separator' },
+            { role: 'cut' },
+            { role: 'copy' },
+            { role: 'paste' },
+            { role: 'selectAll' }
+        ]
+    },
+    {
+        label: 'View',
+        submenu: [
+            { role: 'reload' },
+            { role: 'forceReload' },
+            { role: 'toggleDevTools' }, // Keep for now in case
+            { type: 'separator' },
+            { role: 'resetZoom' },
+            { role: 'zoomIn' },
+            { role: 'zoomOut' },
+            { type: 'separator' },
+            { role: 'togglefullscreen' }
+        ]
+    },
+    {
+        label: 'Window',
+        submenu: [
+            { role: 'minimize' },
+            { role: 'zoom' },
+            { type: 'separator' },
+            { role: 'front' }
+        ]
+    }
+];
+
+const menu = Menu.buildFromTemplate(template);
+Menu.setApplicationMenu(menu);
+
+// Basic logging to console
+const log = (msg) => {
+    console.log(`[${new Date().toISOString()}] ${msg}`);
+};
+
+function createWindow() {
+    log('Creating Window...');
+    mainWindow = new BrowserWindow({
+        width: 600,
+        height: 500,
+        resizable: true, // Allow resizing but keep initial compact
+        webPreferences: {
+            nodeIntegration: true,
+            contextIsolation: false // For simplicity in this local tool; consider preload script for production
+        },
+        titleBarStyle: 'hiddenInset', // Mac-style title bar
+        vibrancy: 'under-window', // Mac-style blur effect
+        visualEffectState: 'active'
+    });
+
+    mainWindow.loadFile('index.html');
+}
+
+app.whenReady().then(() => {
+    log('App Ready');
+    createWindow();
+
+    app.on('activate', function () {
+        if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    });
+});
+
+app.on('window-all-closed', function () {
+    if (process.platform !== 'darwin') app.quit();
+});
+
+ipcMain.on('compress-pdf', (event, { filePath, level }) => {
+    const inputPath = filePath;
+    const dir = path.dirname(inputPath);
+    const ext = path.extname(inputPath);
+    const name = path.basename(inputPath, ext);
+    // Add compression level to the filename
+    const outputPath = path.join(dir, `${name}_${level}${ext}`);
+
+    // Map level to filter file
+    // In production, resources are in resources/filters/
+    // In dev, they are in filters/
+
+    let resourcesPath;
+    let executablePath;
+
+    if (app.isPackaged) {
+        resourcesPath = path.join(process.resourcesPath, 'filters');
+        executablePath = path.join(process.resourcesPath, 'pdf-compressor-cli');
+    } else {
+        resourcesPath = path.join(__dirname, 'filters');
+        executablePath = path.join(__dirname, 'pdf-compressor-cli');
+    }
+
+    const filterPath = path.join(resourcesPath, `${level}.qfilter`);
+
+    log(`Starting compression...`);
+    log(`Input: ${inputPath}`);
+    log(`Output: ${outputPath}`);
+    log(`Filter: ${filterPath}`);
+    log(`Executable: ${executablePath}`);
+
+    // Ensure executable permissions
+    try {
+        if (fs.existsSync(executablePath)) {
+            fs.chmodSync(executablePath, '755');
+            log(`Set permissions 755 on ${executablePath}`);
+        } else {
+            log(`ERROR: Executable not found at ${executablePath}`);
+            event.reply('compression-complete', { success: false, error: "Internal Error: Compressor not found." });
+            return;
+        }
+    } catch (e) {
+        log(`Error setting permissions: ${e.message}`);
+    }
+
+    // Execute the binary directly
+    log(`Spawning subprocess...`);
+    const processInstance = spawn(executablePath, [inputPath, outputPath, filterPath]);
+
+    let stdoutData = '';
+    let stderrData = '';
+
+    processInstance.stdout.on('data', (data) => {
+        const msg = data.toString();
+        log(`STDOUT: ${msg}`);
+        console.log(`stdout: ${data}`);
+        stdoutData += msg;
+    });
+
+    processInstance.stderr.on('data', (data) => {
+        const msg = data.toString();
+        log(`STDERR: ${msg}`);
+        console.error(`stderr: ${data}`);
+        stderrData += msg;
+    });
+
+    processInstance.on('error', (err) => {
+        log(`SPAWN ERROR: ${err.message}`);
+        console.error('Failed to start subprocess.', err);
+        event.reply('compression-complete', { success: false, error: `Launch Error: ${err.message}` });
+    });
+
+    processInstance.on('close', (code) => {
+        log(`Process exited with code ${code}`);
+        if (code === 0) {
+            // Get original and new size
+            try {
+                const originalSize = fs.statSync(inputPath).size;
+                const newSize = fs.statSync(outputPath).size;
+
+                // Show notification
+                new Notification({
+                    title: 'Compression Complete',
+                    body: `Saved ${path.basename(outputPath)}`
+                }).show();
+
+                // Reveal in Finder
+                shell.showItemInFolder(outputPath);
+
+                event.reply('compression-complete', { success: true, originalSize, newSize, outputPath });
+            } catch (err) {
+                event.reply('compression-complete', { success: true, warning: "Could not read file sizes", outputPath });
+            }
+        } else {
+            console.error(`Process exited with code ${code}`);
+            event.reply('compression-complete', {
+                success: false,
+                error: `Process Failed (Code ${code}). Stderr: ${stderrData} Stdout: ${stdoutData}`
+            });
+        }
+    });
+});
