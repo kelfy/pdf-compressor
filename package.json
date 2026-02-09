@@ -38,8 +38,18 @@
       "pdf-compressor-cli"
     ]
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "pdf",
+    "compressor",
+    "macos",
+    "quartz",
+    "electron",
+    "swift",
+    "native",
+    "utility",
+    "privacy-first"
+  ],
+  "author": "Kelvin Lai",
   "license": "ISC",
   "devDependencies": {
     "dmg-license": "^1.0.11",
