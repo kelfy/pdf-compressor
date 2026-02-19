@@ -55,5 +55,8 @@
     "dmg-license": "^1.0.11",
     "electron": "^40.2.1",
     "electron-builder": "^26.7.0"
+  },
+  "dependencies": {
+    "pdf-lib": "^1.17.1"
   }
 }

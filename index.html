@@ -1,40 +1,94 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PDF Compressor</title>
+    <title>PDF Reader & Compressor</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://unpkg.com/pdf-lib/dist/pdf-lib.min.js"></script>
     <link rel="stylesheet" href="styles.css">
 </head>
+
 <body>
-    <div class="container">
-        <h1>PDF Compressor</h1>
-        
-        <div id="drop-zone" class="drop-zone">
-            <p>Drag & Drop PDF here</p>
-            <input type="file" id="file-input" accept=".pdf" style="display: none;">
-        </div>
+    <header class="app-header">
+        <div class="drag-region"></div>
+        <div class="header-title">PDF Reader & Compressor</div>
+        <div id="status-message-overlay"></div>
+    </header>
 
-        <div class="options">
-            <label>
-                <input type="radio" name="compression-level" value="Low" checked>
-                <span>Low Compression (Better Quality)</span>
-            </label>
-            <label>
-                <input type="radio" name="compression-level" value="Medium">
-                <span>Medium Compression (Balanced)</span>
-            </label>
-            <label>
-                <input type="radio" name="compression-level" value="High">
-                <span>High Compression (Smallest Size)</span>
-            </label>
-        </div>
+    <div class="main-layout">
+        <aside class="sidebar">
+            <button class="tool-btn" id="text-tool" title="Add Text">
+                <span class="icon">T</span>
+                <span class="label">Text</span>
+            </button>
+            <button class="tool-btn" id="tick-tool" title="Add Tick">
+                <span class="icon">✓</span>
+                <span class="label">Tick</span>
+            </button>
+            <button class="tool-btn" id="cross-tool" title="Add Cross">
+                <span class="icon">✕</span>
+                <span class="label">Cross</span>
+            </button>
 
-        <button id="compress-btn" disabled>Compress PDF</button>
+            <div class="color-picker-section">
+                <span class="section-label">Color</span>
+                <div class="color-palette">
+                    <button class="color-swatch active" data-color="#000000" style="background: #000000;"></button>
+                    <button class="color-swatch" data-color="#ff3b30" style="background: #ff3b30;"></button>
+                    <button class="color-swatch" data-color="#34c759" style="background: #34c759;"></button>
+                    <button class="color-swatch" data-color="#007aff" style="background: #007aff;"></button>
+                </div>
+            </div>
 
-        <div id="status-message"></div>
+            <div class="tool-group">
+                <button class="tool-btn" id="sign-tool" title="Sign PDF">
+                    <span class="icon">🖋️</span>
+                    <span class="label">Sign</span>
+                </button>
+                <div class="signature-dropdown" id="signature-dropdown">
+                    <div class="signature-list" id="signature-list">
+                        <!-- Signatures will be loaded here -->
+                    </div>
+                    <div class="dropdown-footer">
+                        <button id="add-signature-btn">+ Add Signature</button>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Page Preview Column -->
+        <section id="thumbnail-sidebar" class="thumbnail-sidebar">
+            <div class="thumbnail-list" id="thumbnail-list">
+                <!-- Thumbnails will be rendered here -->
+            </div>
+        </section>
+
+        <!-- Main PDF Viewer -->
+        <main class="viewer-main">
+            <div id="landing-state" class="landing-state">
+                <div class="hero-content">
+                    <div id="drop-zone" class="drop-zone">
+                        <div class="icon">📄</div>
+                        <h1>Drag your PDF file here</h1>
+                        <p>or</p>
+                        <button class="btn-primary" id="open-file-btn">Open File</button>
+                        <input type="file" id="file-input" accept=".pdf" style="display: none;">
+                    </div>
+                </div>
+            </div>
+
+            <div id="viewer-state" class="viewer-state" style="display: none;">
+                <div id="pdf-container"></div>
+            </div>
     </div>
+    </div>
+
+    <!-- Hidden file input for signature upload -->
+    <input type="file" id="signature-upload-input" accept="image/*" style="display: none;">
 
     <script src="renderer.js"></script>
 </body>
+
 </html>

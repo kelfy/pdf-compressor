@@ -1,101 +1,676 @@
-body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+:root {
+    --primary-color: #007AFF;
+    --bg-color: transparent;
+    --text-color: #333;
+    --nav-bg: rgba(255, 255, 255, 0.7);
+    --header-bg: rgba(255, 255, 255, 0.85);
+    --sidebar-bg: rgba(245, 245, 247, 0.8);
+    --hover-bg: #f0f0f0;
+    --radius: 12px;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --text-color: #eee;
+        --nav-bg: rgba(40, 40, 40, 0.7);
+        --header-bg: rgba(30, 30, 30, 0.85);
+        --sidebar-bg: rgba(45, 45, 45, 0.8);
+        --hover-bg: #333;
+    }
+}
+
+body,
+html {
     margin: 0;
-    padding: 20px;
-    background-color: transparent;
-    /* Allows vibrancy to show through */
-    color: #333;
+    padding: 0;
+    height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--text-color);
+    overflow: hidden;
+    background: transparent;
+}
+
+/* Draggable Header */
+.app-header {
+    height: 38px;
+    background: var(--header-bg);
+    backdrop-filter: blur(20px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+    z-index: 1000;
+}
+
+.drag-region {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    -webkit-app-region: drag;
+}
+
+.header-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-color);
+    opacity: 0.8;
+}
+
+.main-layout {
+    display: flex;
+    height: calc(100vh - 38px);
+}
+
+/* Sidebar */
+.sidebar {
+    width: 70px;
+    background: var(--sidebar-bg);
+    backdrop-filter: blur(10px);
+    border-right: 1px solid rgba(0, 0, 0, 0.1);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 20px;
+    z-index: 900;
+}
+
+.tool-btn {
+    width: 50px;
+    height: 50px;
+    background: none;
+    border: none;
+    border-radius: 10px;
+    margin-bottom: 15px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-color);
+    transition: background 0.2s;
+    position: relative;
+}
+
+.tool-btn:hover {
+    background: var(--hover-bg);
+}
+
+.tool-btn.active {
+    background: var(--primary-color);
+    color: white;
+}
+
+#tick-tool.active {
+    background: #34c759;
+    color: white;
+}
+
+#cross-tool.active {
+    background: #ff3b30;
+    color: white;
+}
+
+/* Color Picker Sidebar */
+.color-picker-section {
+    padding: 15px 10px;
+    border-top: 1px solid rgba(0, 0, 0, 0.1);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: center;
+}
+
+.section-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    color: #8e8e93;
+    font-weight: 600;
+}
+
+.color-palette {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+}
+
+.color-swatch {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid white;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1);
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.color-swatch:hover {
+    transform: scale(1.1);
+}
+
+.color-swatch.active {
+    box-shadow: 0 0 0 2px var(--primary-color);
+}
+
+.tool-btn .icon {
+    font-size: 20px;
+}
+
+.tool-btn .label {
+    font-size: 9px;
+    margin-top: 4px;
+    opacity: 0.8;
+}
+
+.tool-group {
+    position: relative;
+}
+
+/* Signature Dropdown */
+.signature-dropdown {
+    position: absolute;
+    left: 60px;
+    top: 0;
+    width: 240px;
+    background: var(--header-bg);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    display: none;
+    z-index: 1100;
+}
+
+.signature-dropdown.show {
+    display: block;
+}
+
+.dropdown-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 15px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+#add-signature-btn {
+    background: var(--primary-color);
+    color: white;
+    border: none;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.signature-list {
+    max-height: 400px;
+    overflow-y: auto;
+    padding: 10px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.signature-item {
+    position: relative;
+    border: 1px solid rgba(0, 0, 0, 0.05);
+    border-radius: 8px;
+    background: white;
+    padding: 5px;
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+.signature-item:hover {
+    transform: scale(1.05);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+.signature-item img {
+    width: 100%;
+    height: auto;
+    display: block;
+}
+
+.remove-sig {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    width: 18px;
+    height: 18px;
+    background: #ff3b30;
+    color: white;
+    border: none;
+    border-radius: 50%;
+    font-size: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.signature-item:hover .remove-sig {
+    opacity: 1;
+}
+
+.app-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+#status-message-overlay {
+    position: absolute;
+    top: 50px;
+    right: 20px;
+    background: var(--nav-bg);
+    backdrop-filter: blur(10px);
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 12px;
+    pointer-events: none;
+    z-index: 2000;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+
+#status-message-overlay.visible {
+    opacity: 1;
+}
+
+#status-message-overlay.error {
+    color: #ff3b30;
+}
+
+/* Landing State */
+.landing-state {
+    flex: 1;
     display: flex;
     justify-content: center;
     align-items: center;
-    height: 100vh;
-    box-sizing: border-box;
-    -webkit-app-region: drag;
-    /* Allow dragging the window */
 }
 
-/* Make interactive elements clickable */
-.container,
-button,
-input,
-label {
-    -webkit-app-region: no-drag;
-}
-
-.container {
-    background: rgba(255, 255, 255, 0.8);
-    padding: 30px;
-    border-radius: 12px;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+.hero-content {
     text-align: center;
-    width: 100%;
-    max-width: 400px;
-}
-
-h1 {
-    margin-top: 0;
-    font-size: 24px;
-    color: #2c3e50;
+    max-width: 500px;
 }
 
 .drop-zone {
-    border: 2px dashed #bdc3c7;
-    border-radius: 8px;
-    padding: 40px 20px;
-    margin: 20px 0;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    background-color: #f9f9f9;
+    border: 2px dashed rgba(128, 128, 128, 0.3);
+    border-radius: 24px;
+    padding: 60px;
+    transition: all 0.3s;
+    background: rgba(128, 128, 128, 0.05);
 }
 
-.drop-zone:hover,
 .drop-zone.drag-over {
-    border-color: #3498db;
-    background-color: #eaf6ff;
+    border-color: var(--primary-color);
+    background: rgba(0, 122, 255, 0.1);
+    transform: scale(1.02);
 }
 
-.options {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    text-align: left;
+.drop-zone .icon {
+    font-size: 80px;
     margin-bottom: 20px;
 }
 
-label {
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 10px;
+.drop-zone h1 {
+    font-weight: 600;
+    margin-bottom: 8px;
 }
 
-button {
-    background-color: #3498db;
+.drop-zone p {
+    color: #888;
+    margin-bottom: 24px;
+}
+
+.btn-primary {
+    background-color: var(--primary-color);
     color: white;
     border: none;
-    padding: 10px 20px;
-    border-radius: 6px;
-    font-size: 16px;
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 500;
     cursor: pointer;
-    transition: background 0.3s;
+    box-shadow: 0 4px 12px rgba(0, 122, 255, 0.3);
+    -webkit-app-region: no-drag;
+}
+
+.btn-primary:active {
+    transform: translateY(1px);
+}
+
+/* Thumbnail Sidebar */
+.thumbnail-sidebar {
+    width: 160px;
+    background: #f1f1f1;
+    border-right: 1px solid rgba(0, 0, 0, 0.1);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+}
+
+.thumbnail-list {
+    padding: 15px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    align-items: center;
+}
+
+.thumbnail-item {
+    cursor: pointer;
+    transition: transform 0.2s;
+    position: relative;
+    border-radius: 4px;
+    overflow: hidden;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    background: white;
+}
+
+.thumbnail-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+}
+
+.thumbnail-item.active {
+    outline: 3px solid var(--primary-color);
+    outline-offset: 2px;
+}
+
+.thumbnail-item canvas {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
+
+.thumbnail-item .page-number {
+    position: absolute;
+    bottom: 5px;
+    right: 5px;
+    background: rgba(0, 0, 0, 0.6);
+    color: white;
+    font-size: 10px;
+    padding: 2px 5px;
+    border-radius: 3px;
+    pointer-events: none;
+}
+
+/* Main Viewer Layout */
+.viewer-main {
+    flex: 1;
+    overflow: auto;
+    background: #525659;
+    padding: 20px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+/* PDF Viewer State */
+.viewer-state {
+    flex: 1;
+    height: 100%;
+    overflow-y: auto;
+    background: #525659;
+    position: relative;
+}
+
+#pdf-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    padding-bottom: 50px;
+    transform-origin: top center;
+    transition: transform 0.1s ease-out;
+    /* Slight lag for perceived smoothness */
+}
+
+.pdf-page-container {
+    margin-bottom: 20px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    background: white;
+    position: relative;
+    /* Crucial for coordinates */
+}
+
+canvas {
+    display: block;
+}
+
+/* Annotation Elements */
+.annotation-text {
+    position: absolute;
+    background: transparent;
+    border: 1px dashed rgba(0, 122, 255, 0);
+    padding: 4px;
+    font-family: inherit;
+    font-size: 16px;
+    color: #000 !important;
+    /* Force black color */
+    min-width: 50px;
+    outline: none;
+    white-space: pre-wrap;
+    cursor: move;
+    transition: border 0.2s, background 0.2s;
+    border-radius: 4px;
+    z-index: 100;
+}
+
+.annotation-text .text-content {
+    color: #000;
+    outline: none;
+    min-width: 50px;
+    min-height: 20px;
+    font-size: inherit;
+    /* Allow dynamic resizing */
+}
+
+/* Resize handle for text */
+.annotation-text .annotation-resize {
+    position: absolute;
+    bottom: -5px;
+    right: -5px;
+    width: 10px;
+    height: 10px;
+    background: var(--primary-color);
+    border: 1px solid white;
+    border-radius: 50%;
+    cursor: nwse-resize;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.annotation-text:hover .annotation-resize {
+    opacity: 1;
+}
+
+.annotation-text:hover {
+    border-color: rgba(0, 122, 255, 0.3);
+    background: rgba(0, 122, 255, 0.05);
+}
+
+.annotation-text:focus {
+    border-color: var(--primary-color);
+    background: white;
+    box-shadow: 0 0 0 2px rgba(0, 122, 255, 0.1);
+    cursor: text;
+}
+
+.annotation-signature {
+    position: absolute;
+    cursor: move;
+    border: 1px dashed rgba(0, 122, 255, 0);
+    padding: 4px;
+    transition: border 0.2s, background 0.2s;
+    border-radius: 4px;
+}
+
+.annotation-signature:hover {
+    border-color: rgba(0, 122, 255, 0.3);
+    background: rgba(0, 122, 255, 0.05);
+}
+
+.annotation-signature img {
+    display: block;
     width: 100%;
+    height: 100%;
+    pointer-events: none;
+    object-fit: contain;
 }
 
-button:disabled {
-    background-color: #95a5a6;
-    cursor: not-allowed;
+/* Symbol Annotations */
+.annotation-symbol {
+    position: absolute;
+    cursor: move;
+    border: 1px dashed rgba(0, 122, 255, 0);
+    padding: 2px;
+    transition: border 0.2s, background 0.2s;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
-button:hover:not(:disabled) {
-    background-color: #2980b9;
+.annotation-symbol:hover {
+    border-color: rgba(0, 122, 255, 0.3);
+    background: rgba(0, 122, 255, 0.05);
 }
 
-#status-message {
-    margin-top: 15px;
-    font-size: 14px;
-    color: #27ae60;
+.annotation-symbol .symbol-content {
+    font-size: 40px;
+    line-height: 1;
+    pointer-events: none;
+    user-select: none;
 }
 
-.error {
-    color: #e74c3c !important;
+.annotation-symbol .annotation-resize {
+    position: absolute;
+    bottom: -5px;
+    right: -5px;
+    width: 10px;
+    height: 10px;
+    background: var(--primary-color);
+    border: 1px solid white;
+    border-radius: 50%;
+    cursor: nwse-resize;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.annotation-symbol:hover .annotation-resize {
+    opacity: 1;
+}
+
+/* Reuse the delete handle styles for symbols too */
+.annotation-symbol:hover .annotation-delete {
+    opacity: 1;
+}
+
+/* Resize handle for signatures */
+.annotation-resize {
+    position: absolute;
+    bottom: -5px;
+    right: -5px;
+    width: 12px;
+    height: 12px;
+    background: var(--primary-color);
+    border: 2px solid white;
+    border-radius: 50%;
+    cursor: nwse-resize;
+    opacity: 0;
+    transition: opacity 0.2s;
+    z-index: 11;
+}
+
+.annotation-signature:hover .annotation-resize {
+    opacity: 1;
+}
+
+/* Delete handle for annotations */
+.annotation-delete {
+    position: absolute;
+    top: -10px;
+    right: -10px;
+    width: 20px;
+    height: 20px;
+    background: #ff3b30;
+    color: white;
+    border: none;
+    border-radius: 50%;
+    font-size: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 10;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.annotation-text:hover .annotation-delete,
+.annotation-signature:hover .annotation-delete {
+    opacity: 1;
+}
+
+.annotation-delete:hover {
+    transform: scale(1.2);
+}
+
+/* Duplicate handle for annotations */
+.annotation-duplicate {
+    position: absolute;
+    top: -10px;
+    right: 15px;
+    /* Offset from delete button */
+    width: 20px;
+    height: 20px;
+    background: #007aff;
+    color: white;
+    border: none;
+    border-radius: 50%;
+    font-size: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 10;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.annotation-text:hover .annotation-duplicate,
+.annotation-signature:hover .annotation-duplicate,
+.annotation-symbol:hover .annotation-duplicate {
+    opacity: 1;
+}
+
+.annotation-duplicate:hover {
+    transform: scale(1.2);
+}
+
+/* T-mode cursor */
+.t-mode-active #pdf-container {
+    cursor: text;
+}
+
+/* Signature cursor */
+.sign-cursor-ghost {
+    position: fixed;
+    pointer-events: none;
+    z-index: 2000;
+    opacity: 0.6;
+    max-width: 150px;
 }

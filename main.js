@@ -14,6 +14,7 @@ const { spawn } = require('child_process');
 const fs = require('fs');
 
 let mainWindow;
+let currentActiveFilePath = null;
 
 // Create custom menu
 const template = [
@@ -34,6 +35,21 @@ const template = [
     {
         label: 'File',
         submenu: [
+            {
+                label: 'Open...',
+                accelerator: 'CmdOrCtrl+O',
+                click: () => {
+                    openFileDialog();
+                }
+            },
+            {
+                label: 'Save As...',
+                accelerator: 'CmdOrCtrl+Shift+S',
+                click: () => {
+                    mainWindow.webContents.send('trigger-save-as');
+                }
+            },
+            { type: 'separator' },
             { role: 'close' }
         ]
     },
@@ -47,6 +63,29 @@ const template = [
             { role: 'copy' },
             { role: 'paste' },
             { role: 'selectAll' }
+        ]
+    },
+    {
+        label: 'Compress PDF',
+        submenu: [
+            {
+                label: 'Low Compression (Quality)',
+                click: () => {
+                    handleCompressMenu('Low');
+                }
+            },
+            {
+                label: 'Medium Compression (Balanced)',
+                click: () => {
+                    handleCompressMenu('Medium');
+                }
+            },
+            {
+                label: 'High Compression (Smallest)',
+                click: () => {
+                    handleCompressMenu('High');
+                }
+            }
         ]
     },
     {
@@ -85,19 +124,94 @@ const log = (msg) => {
 function createWindow() {
     log('Creating Window...');
     mainWindow = new BrowserWindow({
-        width: 600,
-        height: 500,
-        resizable: true, // Allow resizing but keep initial compact
+        width: 1000,
+        height: 800,
+        resizable: true,
         webPreferences: {
             nodeIntegration: true,
-            contextIsolation: false // For simplicity in this local tool; consider preload script for production
+            contextIsolation: false,
+            plugins: true // Enable PDF viewer
         },
-        titleBarStyle: 'hiddenInset', // Mac-style title bar
-        vibrancy: 'under-window', // Mac-style blur effect
+        titleBarStyle: 'hiddenInset',
+        vibrancy: 'under-window',
         visualEffectState: 'active'
     });
 
     mainWindow.loadFile('index.html');
+}
+
+function openFileDialog() {
+    dialog.showOpenDialog(mainWindow, {
+        properties: ['openFile'],
+        filters: [{ name: 'PDFs', extensions: ['pdf'] }]
+    }).then(result => {
+        if (!result.canceled && result.filePaths.length > 0) {
+            mainWindow.webContents.send('file-opened', result.filePaths[0]);
+        }
+    }).catch(err => {
+        log(`Dialog Error: ${err.message}`);
+    });
+}
+
+// IPC handler to trigger open file dialog from renderer
+ipcMain.on('trigger-open-file', () => {
+    openFileDialog();
+});
+
+// IPC handler to track the currently viewed file
+ipcMain.on('report-active-file', (event, filePath) => {
+    currentActiveFilePath = filePath;
+    log(`Active file updated: ${filePath}`);
+});
+
+// IPC handler to get userData path for persistent signatures
+ipcMain.handle('get-user-data-path', () => {
+    const signaturePath = path.join(app.getPath('userData'), 'signatures');
+    if (!fs.existsSync(signaturePath)) {
+        fs.mkdirSync(signaturePath, { recursive: true });
+    }
+    return signaturePath;
+});
+
+// IPC handler to save signature file to persistence
+ipcMain.handle('save-signature-file', async (event, { filePath, fileName }) => {
+    const signatureDir = path.join(app.getPath('userData'), 'signatures');
+    if (!fs.existsSync(signatureDir)) {
+        fs.mkdirSync(signatureDir, { recursive: true });
+    }
+    const destPath = path.join(signatureDir, fileName);
+    fs.copyFileSync(filePath, destPath);
+    return destPath;
+});
+
+// IPC handler to trigger Save As dialog
+ipcMain.on('save-pdf-as', async (event, { data, fileName }) => {
+    const { filePath } = await dialog.showSaveDialog(mainWindow, {
+        defaultPath: fileName,
+        filters: [{ name: 'PDFs', extensions: ['pdf'] }]
+    });
+
+    if (filePath) {
+        fs.writeFileSync(filePath, Buffer.from(data));
+        shell.showItemInFolder(filePath);
+        new Notification({
+            title: 'File Saved',
+            body: `Successfully saved to ${path.basename(filePath)}`
+        }).show();
+    }
+});
+
+function handleCompressMenu(level) {
+    if (!currentActiveFilePath) {
+        dialog.showMessageBox(mainWindow, {
+            type: 'info',
+            message: 'No PDF is currently open for compression.'
+        });
+        return;
+    }
+    // Reuse the existing compression logic by sending the event back to ipcMain as if it came from renderer
+    // or simply calling a refactored version. For now, we'll emit to ourselves.
+    ipcMain.emit('compress-pdf', { reply: (c, r) => mainWindow.webContents.send(c, r) }, { filePath: currentActiveFilePath, level });
 }
 
 app.whenReady().then(() => {
