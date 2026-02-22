@@ -1,6 +1,6 @@
 
 """
-Icon Generator for PDF Compressor
+Icon Generator for Flux PDF
 
 This script uses the Pillow library (PIL) to programmatically generate an application icon.
 It draws a rounded rectangle with "PDF" and "Compressor" text to create a simple,

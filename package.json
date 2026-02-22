@@ -1,27 +1,28 @@
 {
-  "name": "pdf-compressor",
+  "name": "flux-pdf",
+  "productName": "Flux PDF",
   "version": "1.0.0",
   "description": "",
   "main": "main.js",
   "scripts": {
-    "start": "ELECTRON_RUN_AS_NODE= electron .",
+    "start": "electron .",
     "test": "echo \"Error: no test specified\" && exit 1",
     "pack": "electron-builder --dir",
     "dist": "electron-builder"
   },
   "build": {
-    "appId": "com.kelvinlai.pdfcompressor",
+    "appId": "com.kelvinlai.fluxpdf",
     "mac": {
       "category": "public.app-category.utilities",
       "target": "dmg",
       "icon": "build/icon.icns",
       "extraResources": [
         "filters/**",
-        "pdf-compressor-cli"
+        "flux-pdf-cli"
       ]
     },
     "dmg": {
-      "title": "PDF Compressor Installer",
+      "title": "Flux PDF Installer",
       "icon": "build/icon.icns",
       "window": {
         "width": 540,
@@ -35,7 +36,7 @@
     ],
     "extraResources": [
       "filters/**",
-      "pdf-compressor-cli"
+      "flux-pdf-cli"
     ]
   },
   "keywords": [

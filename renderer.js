@@ -12,7 +12,7 @@
  * - PDF Flattening & Saving via pdf-lib
  */
 
-const { ipcRenderer, webUtils } = require('electron');
+const { ipcRenderer, webUtils, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -290,10 +290,37 @@ async function renderPage(pageNum) {
     canvas.height = viewport.height;
     canvas.width = viewport.width;
     pageContainer.appendChild(canvas);
+
+    const textLayerDiv = document.createElement('div');
+    textLayerDiv.className = 'textLayer';
+    textLayerDiv.style.width = viewport.width + 'px';
+    textLayerDiv.style.height = viewport.height + 'px';
+    textLayerDiv.style.setProperty('--scale-factor', viewport.scale);
+    pageContainer.appendChild(textLayerDiv);
+
     pdfContainer.appendChild(pageContainer);
     await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+
+    try {
+        const textContent = await page.getTextContent();
+        pdfjsLib.renderTextLayer({
+            textContentSource: textContent,
+            container: textLayerDiv,
+            viewport: viewport,
+            textDivs: []
+        });
+    } catch (err) {
+        console.warn('Text layer error:', err);
+    }
+
+    await renderLinkLayer(page, viewport, pageContainer);
+
     pageContainer.addEventListener('click', (e) => {
-        if (e.target !== pageContainer && e.target !== canvas) return;
+        // e.target could be the container, the canvas, the textLayer, or the linkLayer
+        // We only want to prevent if it's an annotation element (text-content, resizer, duplicate, block)
+        if (e.target.closest('.annotation-text, .annotation-signature, .annotation-symbol, .annotation-resize, .annotation-delete, .annotation-duplicate')) {
+            return;
+        }
         handlePageClick(e, pageNum, pageContainer);
     });
 }
@@ -301,12 +328,102 @@ async function renderPage(pageNum) {
 async function updatePage(pageNum, container) {
     const page = await pdfDoc.getPage(pageNum);
     const viewport = page.getViewport({ scale: currentScale });
+
+    // Container size is already visually set, but we enforce it
     container.style.width = viewport.width + 'px';
     container.style.height = viewport.height + 'px';
-    let canvas = container.querySelector('canvas');
-    canvas.height = viewport.height;
-    canvas.width = viewport.width;
-    await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+
+    // Render to a temporary canvas offscreen to avoid flashing blank white while drawing
+    const newCanvas = document.createElement('canvas');
+    newCanvas.height = viewport.height;
+    newCanvas.width = viewport.width;
+    newCanvas.style.display = 'block';
+
+    await page.render({ canvasContext: newCanvas.getContext('2d'), viewport }).promise;
+
+    // Swap cleanly without causing layout shifts
+    let oldCanvas = container.querySelector('canvas');
+    if (oldCanvas) {
+        container.replaceChild(newCanvas, oldCanvas);
+    } else {
+        container.insertBefore(newCanvas, container.firstChild);
+    }
+
+    let textLayerDiv = container.querySelector('.textLayer');
+    if (textLayerDiv) {
+        textLayerDiv.innerHTML = '';
+        textLayerDiv.style.width = viewport.width + 'px';
+        textLayerDiv.style.height = viewport.height + 'px';
+        textLayerDiv.style.setProperty('--scale-factor', viewport.scale);
+
+        try {
+            const textContent = await page.getTextContent();
+            pdfjsLib.renderTextLayer({
+                textContentSource: textContent,
+                container: textLayerDiv,
+                viewport: viewport,
+                textDivs: []
+            });
+        } catch (err) {
+            console.warn('Text layer update error:', err);
+        }
+    }
+
+    await renderLinkLayer(page, viewport, container);
+}
+
+async function renderLinkLayer(page, viewport, container) {
+    let linkLayer = container.querySelector('.linkLayer');
+    if (!linkLayer) {
+        linkLayer = document.createElement('div');
+        linkLayer.className = 'linkLayer';
+        linkLayer.style.position = 'absolute';
+        linkLayer.style.top = '0';
+        linkLayer.style.left = '0';
+        linkLayer.style.zIndex = '6'; // Right above textLayer
+        container.appendChild(linkLayer);
+    } else {
+        linkLayer.innerHTML = '';
+    }
+
+    linkLayer.style.width = viewport.width + 'px';
+    linkLayer.style.height = viewport.height + 'px';
+
+    try {
+        const annotations = await page.getAnnotations();
+        annotations.forEach(anno => {
+            if (anno.subtype === 'Link' && anno.url) {
+                const a = document.createElement('a');
+                a.href = anno.url;
+                a.title = anno.url;
+                a.style.position = 'absolute';
+                a.style.cursor = 'pointer';
+                a.style.display = 'block';
+
+                const rect = viewport.convertToViewportRectangle(anno.rect);
+                // convertToViewportRectangle usually returns [x1, y1, x2, y2]
+                const minX = Math.min(rect[0], rect[2]);
+                const maxX = Math.max(rect[0], rect[2]);
+                const minY = Math.min(rect[1], rect[3]);
+                const maxY = Math.max(rect[1], rect[3]);
+
+                a.style.left = minX + 'px';
+                a.style.top = minY + 'px';
+                a.style.width = (maxX - minX) + 'px';
+                a.style.height = (maxY - minY) + 'px';
+
+                a.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation(); // Avoid triggering tool clicks
+                    shell.openExternal(anno.url);
+                });
+
+                linkLayer.appendChild(a);
+            }
+        });
+    } catch (err) {
+        console.warn('Link layer error:', err);
+    }
 }
 
 // --- Thumbnail Rendering ---
@@ -629,9 +746,17 @@ window.addEventListener('wheel', (e) => {
         const delta = e.deltaY;
         const zoomStep = 0.05;
 
-        const oldVisualScale = visualScale;
-        if (delta > 0) visualScale = Math.max(0.3, visualScale - zoomStep);
-        else visualScale = Math.min(3.0, visualScale + zoomStep);
+        // Calculate theoretical new scale
+        let potentialNewVisualScale;
+        if (delta > 0) potentialNewVisualScale = visualScale - zoomStep;
+        else potentialNewVisualScale = visualScale + zoomStep;
+
+        // We must prevent visualScale from exceeding the total boundaries (0.4 to 4.0)
+        // targetTotalScale = currentScale * potentialNewVisualScale
+        const minVisualScale = 0.4 / currentScale;
+        const maxVisualScale = 4.0 / currentScale;
+
+        visualScale = Math.max(minVisualScale, Math.min(maxVisualScale, potentialNewVisualScale));
 
         // Instant CSS scaling
         pdfContainer.style.transform = `scale(${visualScale})`;
@@ -655,24 +780,46 @@ async function performSeamlessSharpening() {
     const scrollRatio = (oldScrollTop + (viewerMain.clientHeight / 2)) / oldScrollHeight;
 
     // 2. Update Scales
-    currentScale = currentScale * visualScale;
-    currentScale = Math.max(0.4, Math.min(4.0, currentScale));
+    let newScale = currentScale * visualScale;
+    newScale = Math.max(0.4, Math.min(4.0, newScale));
+    currentScale = newScale;
     visualScale = 1.0;
 
-    // 3. Render Pages In-Place
-    // We don't clear the container. We just update existing canvases.
-    await renderAllPages();
+    // 3. Pre-calculate layout dimensions
+    const viewports = [];
+    for (let i = 1; i <= pdfDoc.numPages; i++) {
+        const page = await pdfDoc.getPage(i);
+        viewports.push(page.getViewport({ scale: currentScale }));
+    }
 
-    // 4. Reset CSS Transform immediately after DOM update
-    pdfContainer.style.transition = 'none'; // Disable transition for snap
+    // 4. Synchronously apply dimensions & reset transform to prevent jump
+    pdfContainer.style.transition = 'none';
     pdfContainer.style.transform = 'none';
 
-    // 5. Restore Focal Point
+    const containers = document.querySelectorAll('.pdf-page-container');
+    containers.forEach((container, idx) => {
+        const vp = viewports[idx];
+        if (vp) {
+            container.style.width = vp.width + 'px';
+            container.style.height = vp.height + 'px';
+            const canvas = container.querySelector('canvas');
+            if (canvas) {
+                // Stretch the old low-res canvas via CSS to fill the new container space smoothly
+                canvas.style.width = '100%';
+                canvas.style.height = '100%';
+            }
+        }
+    });
+
+    // 5. Restore Focal Point immediately
     const newScrollHeight = viewerMain.scrollHeight;
     viewerMain.scrollTop = (scrollRatio * newScrollHeight) - (viewerMain.clientHeight / 2);
 
-    // 6. Refresh Annotations to match new container sizes
+    // 6. Refresh Annotations to match new container sizes immediately to prevent ghosting
     redrawAllAnnotations();
+
+    // 7. Render Pages In-Place asynchronously (high res)
+    await renderAllPages();
 
     // Restore transition after a frame
     requestAnimationFrame(() => {

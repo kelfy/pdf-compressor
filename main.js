@@ -1,6 +1,6 @@
 
 /**
- * Main Process for PDF Compressor App
+ * Main Process for Flux PDF App
  * 
  * This file handles the lifecycle of the Electron application, creates the browser window,
  * and manages the IPC (Inter-Process Communication) for PDF compression tasks.
@@ -9,7 +9,20 @@
  */
 
 const { app, BrowserWindow, ipcMain, dialog, Notification, shell, Menu } = require('electron');
+app.setName('Flux PDF');
+app.name = 'Flux PDF';
+process.title = 'Flux PDF';
+
 const path = require('path');
+
+app.setAboutPanelOptions({
+    applicationName: 'Flux PDF',
+    applicationVersion: '1.0.0',
+    copyright: 'Copyright © 2026 Kelvin Lai',
+    authors: ['Kelvin Lai'],
+    iconPath: path.join(__dirname, 'build', 'icon.png')
+});
+
 const { spawn } = require('child_process');
 const fs = require('fs');
 
@@ -19,7 +32,7 @@ let currentActiveFilePath = null;
 // Create custom menu
 const template = [
     {
-        label: app.name,
+        label: 'Flux PDF',
         submenu: [
             { role: 'about' },
             { type: 'separator' },
@@ -252,10 +265,10 @@ ipcMain.on('compress-pdf', (event, { filePath, level }) => {
 
     if (app.isPackaged) {
         resourcesPath = path.join(process.resourcesPath, 'filters');
-        executablePath = path.join(process.resourcesPath, 'pdf-compressor-cli');
+        executablePath = path.join(process.resourcesPath, 'flux-pdf-cli');
     } else {
         resourcesPath = path.join(__dirname, 'filters');
-        executablePath = path.join(__dirname, 'pdf-compressor-cli');
+        executablePath = path.join(__dirname, 'flux-pdf-cli');
     }
 
     const filterPath = path.join(resourcesPath, `${level}.qfilter`);

@@ -1,4 +1,4 @@
-# 📄 PDF Compressor & Annotator
+# 📄 Flux PDF
 
 [![License: ISC](https://img.shields.io/badge/License-ISC-blue.svg)](https://opensource.org/licenses/ISC)
 [![Platform: macOS](https://img.shields.io/badge/Platform-macOS-lightgrey.svg)](https://apple.com/macos)
@@ -6,7 +6,7 @@
 
 **A high-performance, privacy-first macOS utility to compress, view, and annotate PDF files.**
 
-PDF Compressor & Annotator provides a seamless desktop experience for managing your documents. Whether you need to reduce file sizes using native macOS filters or sign and mark up a contract, everything happens locally on your machine for maximum privacy.
+Flux PDF provides a seamless desktop experience for managing your documents. Whether you need to reduce file sizes using native macOS filters or sign and mark up a contract, everything happens locally on your machine for maximum privacy.
 
 ---
 
@@ -40,8 +40,8 @@ PDF Compressor & Annotator provides a seamless desktop experience for managing y
 ### Installation
 1. **Clone the repo:**
    ```bash
-   git clone https://github.com/yourusername/pdf-compressor.git
-   cd pdf-compressor
+   git clone https://github.com/yourusername/flux-pdf.git
+   cd flux-pdf
    ```
 2. **Install dependencies:**
    ```bash

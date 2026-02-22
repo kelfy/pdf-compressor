@@ -410,30 +410,23 @@ html {
     flex: 1;
     overflow: auto;
     background: #525659;
-    padding: 20px 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
 }
 
 /* PDF Viewer State */
 .viewer-state {
-    flex: 1;
-    height: 100%;
-    overflow-y: auto;
+    min-height: 100%;
+    min-width: 100%;
     background: #525659;
     position: relative;
+    padding: 20px;
 }
 
 #pdf-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 20px;
+    width: max-content;
+    margin: 0 auto;
     padding-bottom: 50px;
-    transform-origin: top center;
+    transform-origin: 50% 0;
     transition: transform 0.1s ease-out;
-    /* Slight lag for perceived smoothness */
 }
 
 .pdf-page-container {
@@ -442,6 +435,23 @@ html {
     background: white;
     position: relative;
     /* Crucial for coordinates */
+}
+
+.pdf-page-container .textLayer {
+    z-index: 5;
+    opacity: 1.0;
+}
+
+.pdf-page-container .textLayer ::selection {
+    background: rgba(0, 122, 255, 0.3);
+    background-color: rgba(0, 122, 255, 0.3);
+    color: transparent;
+}
+
+.pdf-page-container .textLayer ::-moz-selection {
+    background: rgba(0, 122, 255, 0.3);
+    background-color: rgba(0, 122, 255, 0.3);
+    color: transparent;
 }
 
 canvas {
@@ -464,7 +474,7 @@ canvas {
     cursor: move;
     transition: border 0.2s, background 0.2s;
     border-radius: 4px;
-    z-index: 100;
+    z-index: 10;
 }
 
 .annotation-text .text-content {
@@ -514,6 +524,7 @@ canvas {
     padding: 4px;
     transition: border 0.2s, background 0.2s;
     border-radius: 4px;
+    z-index: 10;
 }
 
 .annotation-signature:hover {
@@ -540,6 +551,7 @@ canvas {
     display: flex;
     align-items: center;
     justify-content: center;
+    z-index: 10;
 }
 
 .annotation-symbol:hover {
